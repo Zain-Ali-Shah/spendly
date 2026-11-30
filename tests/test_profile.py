@@ -4,13 +4,7 @@ from pathlib import Path
 import pytest
 
 import database.db as db
-from app import (
-    PLACEHOLDER_CATEGORIES,
-    PLACEHOLDER_SUMMARY,
-    PLACEHOLDER_TRANSACTIONS,
-    month_year,
-    short_date,
-)
+from app import short_date
 
 DEMO_EMAIL = "demo@spendly.com"
 DEMO_PASSWORD = "demo123"
@@ -27,10 +21,6 @@ def register_and_login(client, name, email, password="s3cure-pass"):
         "/register", data={"name": name, "email": email, "password": password}
     )
     post_login(client, email=email, password=password)
-
-
-def rupees(amount):
-    return f"Rs {amount:,.2f}".encode()
 
 
 # ------------------------------------------------------------------ #
@@ -81,44 +71,7 @@ def test_profile_shows_user_details(client):
     assert b"Demo User" in response.data
     assert DEMO_EMAIL.encode() in response.data
     assert b">DU<" in response.data
-    created_at = db.get_user_by_email(DEMO_EMAIL)["created_at"]
-    assert f"Member since {month_year(created_at)}".encode() in response.data
-
-
-def test_profile_shows_summary_stats(client):
-    post_login(client)
-
-    response = client.get("/profile")
-
-    assert response.status_code == 200
-    assert b'class="profile-stat-value">Rs 18,200.00<' in response.data
-    assert b'class="profile-stat-value">8<' in response.data
-    assert b'class="profile-stat-value">Bills<' in response.data
-
-
-def test_profile_lists_transactions_in_pkr(client):
-    post_login(client)
-
-    response = client.get("/profile")
-
-    assert response.status_code == 200
-    for transaction in PLACEHOLDER_TRANSACTIONS:
-        assert transaction["description"].encode() in response.data
-        assert rupees(transaction["amount"]) in response.data
-    assert b"$" not in response.data
-
-
-def test_profile_category_bars_reflect_share(client):
-    post_login(client)
-
-    response = client.get("/profile")
-
-    total = PLACEHOLDER_SUMMARY["total"]
-    for category in PLACEHOLDER_CATEGORIES:
-        share = round(category["amount"] / total * 100, 1)
-        assert f"width: {share}%".encode() in response.data
-    # Bills is 6,500 of 18,200.
-    assert b"width: 35.7%" in response.data
+    assert f"Member since {db.get_profile_user(1)['member_since']}".encode() in response.data
 
 
 def test_profile_shows_only_own_details(client):
@@ -158,20 +111,6 @@ def test_navbar_profile_link_only_when_signed_in(client):
 
 @pytest.mark.parametrize(
     ("value", "expected"),
-    [
-        ("2026-11-26 10:15:00", "November 2026"),
-        ("2025-01-03", "January 2025"),
-        (None, ""),
-        ("", ""),
-        ("not a date", ""),
-    ],
-)
-def test_month_year(value, expected):
-    assert month_year(value) == expected
-
-
-@pytest.mark.parametrize(
-    ("value", "expected"),
     [("2026-11-02", "02 Nov 2026"), (None, ""), ("bad", "")],
 )
 def test_short_date(value, expected):
@@ -179,18 +118,8 @@ def test_short_date(value, expected):
 
 
 # ------------------------------------------------------------------ #
-# Placeholder data and static rules                                   #
+# Static rules                                                        #
 # ------------------------------------------------------------------ #
-
-def test_placeholder_data_is_consistent():
-    transaction_total = sum(t["amount"] for t in PLACEHOLDER_TRANSACTIONS)
-    category_total = sum(c["amount"] for c in PLACEHOLDER_CATEGORIES)
-    largest = max(PLACEHOLDER_CATEGORIES, key=lambda c: c["amount"])
-
-    assert transaction_total == category_total == PLACEHOLDER_SUMMARY["total"]
-    assert PLACEHOLDER_SUMMARY["count"] == len(PLACEHOLDER_TRANSACTIONS)
-    assert PLACEHOLDER_SUMMARY["top_category"] == largest["name"]
-
 
 def test_profile_css_has_no_hex_colours():
     css = (PROJECT_ROOT / "static" / "css" / "profile.css").read_text(

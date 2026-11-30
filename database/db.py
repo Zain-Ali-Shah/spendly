@@ -1,7 +1,7 @@
 import os
 import secrets
 import sqlite3
-from datetime import date
+from datetime import date, datetime
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -82,6 +82,104 @@ def get_user_by_id(user_id):
         ).fetchone()
     finally:
         conn.close()
+
+
+def _month_year(value):
+    """'2026-11-26 10:15:00' -> 'November 2026'; '' if unparseable."""
+    try:
+        return datetime.strptime(value[:10], "%Y-%m-%d").strftime("%B %Y")
+    except (TypeError, ValueError):
+        return ""
+
+
+def get_profile_user(user_id):
+    """Return the user's name, email and member_since, or None."""
+    user = get_user_by_id(user_id)
+    if user is None:
+        return None
+    return {
+        "name": user["name"],
+        "email": user["email"],
+        "member_since": _month_year(user["created_at"]),
+    }
+
+
+def _category_totals(user_id):
+    """Rows of name, entries, paisa for one user: largest first, ties by name.
+
+    Summing integer paisa keeps totals and ties exact despite REAL amounts.
+    """
+    conn = get_db()
+    try:
+        return conn.execute(
+            "SELECT category AS name, COUNT(*) AS entries,"
+            " SUM(CAST(ROUND(amount * 100) AS INTEGER)) AS paisa"
+            " FROM expenses WHERE user_id = ?"
+            " GROUP BY category"
+            " ORDER BY paisa DESC, category ASC",
+            (user_id,),
+        ).fetchall()
+    finally:
+        conn.close()
+
+
+# ===== BEGIN SECTION 1: transaction history =====
+def get_recent_transactions(user_id, limit=10):
+    """Return the user's latest expenses as dicts, newest first."""
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            "SELECT date, description, category, amount FROM expenses"
+            " WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT ?",
+            (user_id, limit),
+        ).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
+# ===== END SECTION 1: transaction history =====
+
+
+# ===== BEGIN SECTION 2: summary stats =====
+def get_summary_stats(user_id):
+    """Return total_spent, transaction_count and top_category for one user.
+
+    A user with no expenses gets zero totals and a dash as the top category.
+    """
+    rows = _category_totals(user_id)
+    if not rows:
+        return {"total_spent": 0, "transaction_count": 0, "top_category": "—"}
+    return {
+        # Divide once, after summing integers, so the total stays exact.
+        "total_spent": sum(row["paisa"] for row in rows) / 100,
+        "transaction_count": sum(row["entries"] for row in rows),
+        "top_category": rows[0]["name"],
+    }
+# ===== END SECTION 2: summary stats =====
+
+
+# ===== BEGIN SECTION 3: category breakdown =====
+def get_category_breakdown(user_id):
+    """Return one user's spending per category as name, amount and pct dicts.
+
+    Largest amount first. pct values are whole numbers that sum to exactly
+    100: each share is rounded half-up and the largest category absorbs the
+    rounding difference. Returns [] when there is nothing to break down.
+    """
+    rows = _category_totals(user_id)
+    total = sum(row["paisa"] for row in rows)
+    if total <= 0:
+        return []
+    breakdown = [
+        {
+            "name": row["name"],
+            "amount": row["paisa"] / 100,
+            "pct": (row["paisa"] * 200 + total) // (2 * total),
+        }
+        for row in rows
+    ]
+    breakdown[0]["pct"] += 100 - sum(item["pct"] for item in breakdown)
+    return breakdown
+# ===== END SECTION 3: category breakdown =====
 
 
 def authenticate_user(email, password):

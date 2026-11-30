@@ -108,7 +108,7 @@ Environment variables:
 | `GET /login`                | Implemented — renders `login.html`    |
 | `POST /login`               | Implemented — verifies credentials, starts session |
 | `POST /logout`              | Implemented — clears session (POST-only; `GET` returns 405) |
-| `GET /profile`              | Implemented — renders `profile.html` (login required; placeholder stats until Step 5) |
+| `GET /profile`              | Implemented — renders `profile.html` (login required; the user's own stats from the database) |
 | `GET /expenses/add`         | Stub — Step 7                         |
 | `GET /expenses/<id>/edit`   | Stub — Step 8                         |
 | `GET /expenses/<id>/delete` | Stub — Step 9                         |
@@ -124,6 +124,6 @@ Environment variables:
 - **Never put DB logic in route functions** — it belongs in `database/db.py`
 - **Never install new packages** mid-feature without flagging it — keep `requirements.txt` in sync
 - **Never use JS frameworks** — the frontend is intentionally vanilla
-- **`database/db.py` only has the helpers built so far** (`get_db`, `init_db`, `seed_db`, `get_user_by_email`, `get_user_by_id`, `create_user`, `authenticate_user`) — do not assume others exist until the step that implements them
+- **`database/db.py` only has the helpers built so far** (`get_db`, `init_db`, `seed_db`, `get_user_by_email`, `get_user_by_id`, `create_user`, `authenticate_user`, `get_profile_user`, `get_recent_transactions`, `get_summary_stats`, `get_category_breakdown`) — do not assume others exist until the step that implements them
 - **FK enforcement is manual** — SQLite foreign keys are off by default; `get_db()` must run `PRAGMA foreign_keys = ON` on every connection
 - The app runs on **port 5001**, not the Flask default 5000 — don't change this
