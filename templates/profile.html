@@ -16,15 +16,14 @@
         </header>
 
         <div class="profile-card profile-user">
-            <div class="profile-avatar" aria-hidden="true">{% for part in user['name'].split()[:2] %}{{ part[0]|upper }}{% endfor %}</div>
+            <div class="profile-avatar" aria-hidden="true">{% for part in user.name.split()[:2] %}{{ part[0]|upper }}{% endfor %}</div>
             <div class="profile-user-info">
-                <h2 class="profile-user-name">{{ user['name'] }}</h2>
+                <h2 class="profile-user-name">{{ user.name }}</h2>
                 <p class="profile-user-meta">
-                    <span>{{ user['email'] }}</span>
-                    {% set member_since = user['created_at']|month_year %}
-                    {% if member_since %}
+                    <span>{{ user.email }}</span>
+                    {% if user.member_since %}
                     <span class="profile-user-sep" aria-hidden="true">·</span>
-                    <span>Member since {{ member_since }}</span>
+                    <span>Member since {{ user.member_since }}</span>
                     {% endif %}
                 </p>
             </div>
@@ -33,15 +32,15 @@
         <div class="profile-stats">
             <div class="profile-card profile-stat">
                 <p class="profile-stat-label">Total spent</p>
-                <p class="profile-stat-value">Rs {{ "{:,.2f}".format(summary.total) }}</p>
+                <p class="profile-stat-value">Rs {{ "{:,.2f}".format(summary.total_spent) }}</p>
             </div>
             <div class="profile-card profile-stat">
                 <p class="profile-stat-label">Transactions</p>
-                <p class="profile-stat-value">{{ summary.count }}</p>
+                <p class="profile-stat-value">{{ summary.transaction_count }}</p>
             </div>
             <div class="profile-card profile-stat">
                 <p class="profile-stat-label">Top category</p>
-                <p class="profile-stat-value">{{ summary.top_category or "—" }}</p>
+                <p class="profile-stat-value">{{ summary.top_category }}</p>
             </div>
         </div>
 
@@ -78,19 +77,18 @@
 
             <div class="profile-card profile-panel">
                 <h2 class="profile-panel-title">Spending by category</h2>
-                {% if categories and summary.total %}
+                {% if categories %}
                 <ul class="profile-categories">
                     {% for category in categories %}
-                    {% set share = (category.amount / summary.total * 100)|round(1) %}
                     <li class="profile-category">
                         <div class="profile-category-row">
                             <span class="profile-category-name">{{ category.name }}</span>
                             <span class="profile-num">Rs {{ "{:,.2f}".format(category.amount) }}</span>
                         </div>
                         <div class="profile-bar-track">
-                            <div class="profile-bar-fill{% if loop.first %} profile-bar-fill--top{% endif %}" style="width: {{ share }}%"></div>
+                            <div class="profile-bar-fill{% if loop.first %} profile-bar-fill--top{% endif %}" style="width: {{ category.pct }}%"></div>
                         </div>
-                        <span class="profile-category-share">{{ share }}%</span>
+                        <span class="profile-category-share">{{ category.pct }}%</span>
                     </li>
                     {% endfor %}
                 </ul>

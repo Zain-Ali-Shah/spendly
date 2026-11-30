@@ -13,6 +13,7 @@ from flask import (
     url_for,
 )
 
+from database import db
 from database.db import (
     EmailAlreadyRegisteredError,
     authenticate_user,
@@ -45,33 +46,25 @@ DUPLICATE_EMAIL_MESSAGE = "An account with this email already exists."
 LOGIN_ERROR_MESSAGE = "Invalid email or password."
 SIGN_IN_REQUIRED_MESSAGE = "Please sign in to view your profile."
 
-# Placeholder data so the profile page can be designed before real stats exist.
-# It mirrors the seeded demo expenses; Step 5 replaces it with database/db.py
-# queries scoped to the signed-in user.
-PLACEHOLDER_TRANSACTIONS = [
-    {"date": date, "description": description, "category": category,
-     "amount": amount}
-    for date, description, category, amount in [
-        ("2026-11-22", "Dinner out", "Food", 950.00),
-        ("2026-11-18", "Miscellaneous", "Other", 700.00),
-        ("2026-11-15", "Clothes", "Shopping", 4500.00),
-        ("2026-11-12", "Cinema tickets", "Entertainment", 2000.00),
-        ("2026-11-09", "Pharmacy", "Health", 1500.00),
-        ("2026-11-06", "Electricity bill", "Bills", 6500.00),
-        ("2026-11-04", "Fuel", "Transport", 800.00),
-        ("2026-11-02", "Groceries", "Food", 1250.00),
-    ]
-]
-PLACEHOLDER_CATEGORIES = [
-    {"name": "Bills", "amount": 6500.00},
-    {"name": "Shopping", "amount": 4500.00},
-    {"name": "Food", "amount": 2200.00},
-    {"name": "Entertainment", "amount": 2000.00},
-    {"name": "Health", "amount": 1500.00},
-    {"name": "Transport", "amount": 800.00},
-    {"name": "Other", "amount": 700.00},
-]
-PLACEHOLDER_SUMMARY = {"total": 18200.00, "count": 8, "top_category": "Bills"}
+# ===== BEGIN SECTION 1: transaction history =====
+def profile_transactions(user_id):
+    """Return the user's recent transactions for the profile page."""
+    return db.get_recent_transactions(user_id)
+# ===== END SECTION 1: transaction history =====
+
+
+# ===== BEGIN SECTION 2: summary stats =====
+def profile_summary(user_id):
+    """Return the summary stats shown on the user's profile page."""
+    return db.get_summary_stats(user_id)
+# ===== END SECTION 2: summary stats =====
+
+
+# ===== BEGIN SECTION 3: category breakdown =====
+def profile_categories(user_id):
+    """Return the user's category breakdown for the profile page."""
+    return db.get_category_breakdown(user_id)
+# ===== END SECTION 3: category breakdown =====
 
 
 def validate_registration(name, email, password):
@@ -104,13 +97,6 @@ def _parse_date(value):
         return datetime.strptime(value[:10], "%Y-%m-%d")
     except (TypeError, ValueError):
         return None
-
-
-@app.template_filter("month_year")
-def month_year(value):
-    """'2026-11-26 10:15:00' -> 'November 2026'; '' if unparseable."""
-    parsed = _parse_date(value)
-    return parsed.strftime("%B %Y") if parsed else ""
 
 
 @app.template_filter("short_date")
@@ -228,12 +214,13 @@ def privacy():
 @app.route("/profile")
 @login_required
 def profile():
+    user_id = g.user["id"]
     return render_template(
         "profile.html",
-        user=g.user,
-        summary=PLACEHOLDER_SUMMARY,
-        transactions=PLACEHOLDER_TRANSACTIONS,
-        categories=PLACEHOLDER_CATEGORIES,
+        user=db.get_profile_user(user_id),
+        summary=profile_summary(user_id),
+        transactions=profile_transactions(user_id),
+        categories=profile_categories(user_id),
     )
 
 
