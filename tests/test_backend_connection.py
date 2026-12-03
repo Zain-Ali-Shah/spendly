@@ -22,20 +22,6 @@ def new_id(app):
     return db.create_user("Ayesha Khan", "ayesha@example.com", NEW_PASSWORD)
 
 
-def add_expense(user_id, amount, category="Food", date="2026-11-01",
-                description="Lunch"):
-    conn = db.get_db()
-    try:
-        conn.execute(
-            "INSERT INTO expenses (user_id, amount, category, date, description)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (user_id, amount, category, date, description),
-        )
-        conn.commit()
-    finally:
-        conn.close()
-
-
 def profile_page(client, email=DEMO_EMAIL, password=DEMO_PASSWORD):
     client.post("/login", data={"email": email, "password": password})
     response = client.get("/profile")
@@ -110,7 +96,7 @@ def test_summary_without_expenses(new_id):
     }
 
 
-def test_top_category_is_by_amount_not_count(new_id):
+def test_top_category_is_by_amount_not_count(new_id, add_expense):
     add_expense(new_id, 100, "Food")
     add_expense(new_id, 100, "Food")
     add_expense(new_id, 500, "Health")
@@ -118,7 +104,7 @@ def test_top_category_is_by_amount_not_count(new_id):
     assert db.get_summary_stats(new_id)["top_category"] == "Health"
 
 
-def test_top_category_tie_is_exact_and_alphabetical(new_id):
+def test_top_category_tie_is_exact_and_alphabetical(new_id, add_expense):
     # As floats 0.10 + 0.20 != 0.30, which would break the tie.
     add_expense(new_id, 0.10, "Transport")
     add_expense(new_id, 0.20, "Transport")
@@ -153,7 +139,9 @@ def test_recent_transactions_without_expenses(new_id):
     assert db.get_recent_transactions(new_id) == []
 
 
-def test_recent_transactions_same_date_latest_insert_first(new_id):
+def test_recent_transactions_same_date_latest_insert_first(
+    new_id, add_expense
+):
     add_expense(new_id, 1, description="first")
     add_expense(new_id, 2, description="second")
 
@@ -162,7 +150,7 @@ def test_recent_transactions_same_date_latest_insert_first(new_id):
     ]
 
 
-def test_limit_applies_to_list_but_not_to_stats(new_id):
+def test_limit_applies_to_list_but_not_to_stats(new_id, add_expense):
     for day in range(1, 13):
         add_expense(new_id, 10, date=f"2026-11-{day:02d}")
 
@@ -192,7 +180,7 @@ def test_breakdown_for_seed_user(demo_id):
     assert rows[0] == {"name": "Bills", "amount": 6500.00, "pct": 36}
 
 
-def test_breakdown_largest_category_absorbs_rounding(new_id):
+def test_breakdown_largest_category_absorbs_rounding(new_id, add_expense):
     for category in ("Food", "Bills", "Health"):
         add_expense(new_id, 100, category)
 
@@ -203,13 +191,13 @@ def test_breakdown_without_expenses(new_id):
     assert db.get_category_breakdown(new_id) == []
 
 
-def test_breakdown_with_zero_total(new_id):
+def test_breakdown_with_zero_total(new_id, add_expense):
     add_expense(new_id, 0)
 
     assert db.get_category_breakdown(new_id) == []
 
 
-def test_queries_are_scoped_to_the_user(demo_id, new_id):
+def test_queries_are_scoped_to_the_user(demo_id, new_id, add_expense):
     add_expense(new_id, 99999, "Travel", description="Someone else's")
 
     assert db.get_summary_stats(demo_id)["total_spent"] == 18200.00
@@ -259,7 +247,7 @@ def test_profile_for_new_user(client, new_id):
     assert "Demo User" not in page
 
 
-def test_profile_shows_only_own_expenses(client, new_id):
+def test_profile_shows_only_own_expenses(client, new_id, add_expense):
     add_expense(new_id, 250, "Food", description="Chai and samosa")
 
     page = profile_page(client, "ayesha@example.com", NEW_PASSWORD)
@@ -271,7 +259,7 @@ def test_profile_shows_only_own_expenses(client, new_id):
     assert stat_values(other) == stat_values(page)
 
 
-def test_profile_null_description_and_escaping(client, new_id):
+def test_profile_null_description_and_escaping(client, new_id, add_expense):
     add_expense(new_id, 1, date="2026-11-02", description=None)
     add_expense(new_id, 2, date="2026-11-01", description="<script>x</script>")
 
