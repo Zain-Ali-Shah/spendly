@@ -104,9 +104,10 @@ def get_profile_user(user_id):
     }
 
 
-def _category_totals(user_id):
+def _category_totals(user_id, start_date=None, end_date=None):
     """Rows of name, entries, paisa for one user: largest first, ties by name.
 
+    Dates are inclusive YYYY-MM-DD strings; None leaves that side open.
     Summing integer paisa keeps totals and ties exact despite REAL amounts.
     """
     conn = get_db()
@@ -115,23 +116,31 @@ def _category_totals(user_id):
             "SELECT category AS name, COUNT(*) AS entries,"
             " SUM(CAST(ROUND(amount * 100) AS INTEGER)) AS paisa"
             " FROM expenses WHERE user_id = ?"
+            " AND (? IS NULL OR date >= ?)"
+            " AND (? IS NULL OR date <= ?)"
             " GROUP BY category"
             " ORDER BY paisa DESC, category ASC",
-            (user_id,),
+            (user_id, start_date, start_date, end_date, end_date),
         ).fetchall()
     finally:
         conn.close()
 
 
 # ===== BEGIN SECTION 1: transaction history =====
-def get_recent_transactions(user_id, limit=10):
-    """Return the user's latest expenses as dicts, newest first."""
+def get_recent_transactions(user_id, limit=10, start_date=None, end_date=None):
+    """Return the user's latest expenses as dicts, newest first.
+
+    Dates are inclusive YYYY-MM-DD strings; None leaves that side open.
+    """
     conn = get_db()
     try:
         rows = conn.execute(
             "SELECT date, description, category, amount FROM expenses"
-            " WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT ?",
-            (user_id, limit),
+            " WHERE user_id = ?"
+            " AND (? IS NULL OR date >= ?)"
+            " AND (? IS NULL OR date <= ?)"
+            " ORDER BY date DESC, id DESC LIMIT ?",
+            (user_id, start_date, start_date, end_date, end_date, limit),
         ).fetchall()
         return [dict(row) for row in rows]
     finally:
@@ -140,12 +149,12 @@ def get_recent_transactions(user_id, limit=10):
 
 
 # ===== BEGIN SECTION 2: summary stats =====
-def get_summary_stats(user_id):
+def get_summary_stats(user_id, start_date=None, end_date=None):
     """Return total_spent, transaction_count and top_category for one user.
 
-    A user with no expenses gets zero totals and a dash as the top category.
+    No matching expenses gives zero totals and a dash as the top category.
     """
-    rows = _category_totals(user_id)
+    rows = _category_totals(user_id, start_date, end_date)
     if not rows:
         return {"total_spent": 0, "transaction_count": 0, "top_category": "—"}
     return {
@@ -158,14 +167,14 @@ def get_summary_stats(user_id):
 
 
 # ===== BEGIN SECTION 3: category breakdown =====
-def get_category_breakdown(user_id):
+def get_category_breakdown(user_id, start_date=None, end_date=None):
     """Return one user's spending per category as name, amount and pct dicts.
 
     Largest amount first. pct values are whole numbers that sum to exactly
     100: each share is rounded half-up and the largest category absorbs the
     rounding difference. Returns [] when there is nothing to break down.
     """
-    rows = _category_totals(user_id)
+    rows = _category_totals(user_id, start_date, end_date)
     total = sum(row["paisa"] for row in rows)
     if total <= 0:
         return []

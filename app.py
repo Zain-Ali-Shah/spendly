@@ -1,5 +1,6 @@
 import os
-from datetime import datetime
+import re
+from datetime import date, datetime
 from functools import wraps
 
 from flask import (
@@ -45,25 +46,35 @@ PASSWORD_MAX_LENGTH = 128
 DUPLICATE_EMAIL_MESSAGE = "An account with this email already exists."
 LOGIN_ERROR_MESSAGE = "Invalid email or password."
 SIGN_IN_REQUIRED_MESSAGE = "Please sign in to view your profile."
+DATE_FORMAT_MESSAGE = "Please enter dates as YYYY-MM-DD."
+DATE_ORDER_MESSAGE = "Start date must be on or before end date."
+# [0-9] rather than \d, which also matches non-ASCII digits.
+DATE_SHAPE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 # ===== BEGIN SECTION 1: transaction history =====
-def profile_transactions(user_id):
+def profile_transactions(user_id, start_date=None, end_date=None):
     """Return the user's recent transactions for the profile page."""
-    return db.get_recent_transactions(user_id)
+    return db.get_recent_transactions(
+        user_id, start_date=start_date, end_date=end_date
+    )
 # ===== END SECTION 1: transaction history =====
 
 
 # ===== BEGIN SECTION 2: summary stats =====
-def profile_summary(user_id):
+def profile_summary(user_id, start_date=None, end_date=None):
     """Return the summary stats shown on the user's profile page."""
-    return db.get_summary_stats(user_id)
+    return db.get_summary_stats(
+        user_id, start_date=start_date, end_date=end_date
+    )
 # ===== END SECTION 2: summary stats =====
 
 
 # ===== BEGIN SECTION 3: category breakdown =====
-def profile_categories(user_id):
+def profile_categories(user_id, start_date=None, end_date=None):
     """Return the user's category breakdown for the profile page."""
-    return db.get_category_breakdown(user_id)
+    return db.get_category_breakdown(
+        user_id, start_date=start_date, end_date=end_date
+    )
 # ===== END SECTION 3: category breakdown =====
 
 
@@ -89,6 +100,37 @@ def validate_registration(name, email, password):
         return f"Password must be at most {PASSWORD_MAX_LENGTH} characters."
 
     return None
+
+
+def _is_iso_date(value):
+    """True only for a real calendar date written exactly as YYYY-MM-DD."""
+    # fromisoformat alone also accepts forms such as 20260101.
+    if not DATE_SHAPE.fullmatch(value):
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def validate_date_range(raw_start, raw_end):
+    """Return (start, end, error) for the profile date filter.
+
+    A blank or invalid field comes back as None. A valid one is returned even
+    alongside an error so the form can keep it; apply the dates only when
+    error is None.
+    """
+    raw_start = (raw_start or "").strip()
+    raw_end = (raw_end or "").strip()
+    start = raw_start if _is_iso_date(raw_start) else None
+    end = raw_end if _is_iso_date(raw_end) else None
+
+    if (raw_start and start is None) or (raw_end and end is None):
+        return start, end, DATE_FORMAT_MESSAGE
+    if start and end and start > end:
+        return start, end, DATE_ORDER_MESSAGE
+    return start, end, None
 
 
 def _parse_date(value):
@@ -215,13 +257,22 @@ def privacy():
 @login_required
 def profile():
     user_id = g.user["id"]
-    return render_template(
+    start, end, error = validate_date_range(
+        request.args.get("start_date"), request.args.get("end_date")
+    )
+    applied_range = (None, None) if error else (start, end)
+    page = render_template(
         "profile.html",
         user=db.get_profile_user(user_id),
-        summary=profile_summary(user_id),
-        transactions=profile_transactions(user_id),
-        categories=profile_categories(user_id),
+        summary=profile_summary(user_id, *applied_range),
+        transactions=profile_transactions(user_id, *applied_range),
+        categories=profile_categories(user_id, *applied_range),
+        start_date=start or "",
+        end_date=end or "",
+        error=error,
+        filter_applied=any(applied_range),
     )
+    return page, (400 if error else 200)
 
 
 # ------------------------------------------------------------------ #

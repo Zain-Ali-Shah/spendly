@@ -23,6 +23,24 @@ def app(tmp_path, monkeypatch):
 
 
 @pytest.fixture
+def add_expense(app):
+    def add(user_id, amount, category="Food", date="2026-11-01",
+            description="Lunch"):
+        conn = db.get_db()
+        try:
+            conn.execute(
+                "INSERT INTO expenses (user_id, amount, category, date, description)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (user_id, amount, category, date, description),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    return add
+
+
+@pytest.fixture
 def user_count():
     def count():
         conn = db.get_db()

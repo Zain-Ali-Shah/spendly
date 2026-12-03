@@ -108,7 +108,7 @@ Environment variables:
 | `GET /login`                | Implemented — renders `login.html`    |
 | `POST /login`               | Implemented — verifies credentials, starts session |
 | `POST /logout`              | Implemented — clears session (POST-only; `GET` returns 405) |
-| `GET /profile`              | Implemented — renders `profile.html` (login required; the user's own stats from the database) |
+| `GET /profile`              | Implemented — renders `profile.html` (login required; the user's own stats from the database; optional `start_date` / `end_date` as `YYYY-MM-DD`, `400` on invalid input) |
 | `GET /expenses/add`         | Stub — Step 7                         |
 | `GET /expenses/<id>/edit`   | Stub — Step 8                         |
 | `GET /expenses/<id>/delete` | Stub — Step 9                         |

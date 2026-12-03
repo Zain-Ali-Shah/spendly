@@ -29,6 +29,28 @@
             </div>
         </div>
 
+        <div class="profile-card profile-filter">
+            {% if error %}
+            <div class="auth-error" role="alert">{{ error }}</div>
+            {% endif %}
+            <form method="get" action="{{ url_for('profile') }}" class="profile-filter-form">
+                <div class="form-group">
+                    <label for="start_date">From</label>
+                    <input type="date" id="start_date" class="form-input" name="start_date" value="{{ start_date }}">
+                </div>
+                <div class="form-group">
+                    <label for="end_date">To</label>
+                    <input type="date" id="end_date" class="form-input" name="end_date" value="{{ end_date }}">
+                </div>
+                <div class="profile-filter-actions">
+                    <button type="submit" class="btn-primary">Apply</button>
+                    {% if filter_applied or error %}
+                    <a href="{{ url_for('profile') }}" class="btn-ghost">Clear</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
         <div class="profile-stats">
             <div class="profile-card profile-stat">
                 <p class="profile-stat-label">Total spent</p>
@@ -47,6 +69,9 @@
         <div class="profile-panels">
             <div class="profile-card profile-panel">
                 <h2 class="profile-panel-title">Recent transactions</h2>
+                {% if summary.transaction_count > transactions|length %}
+                <p class="profile-panel-note">Showing the {{ transactions|length }} most recent of {{ summary.transaction_count }} transactions.</p>
+                {% endif %}
                 {% if transactions %}
                 <div class="profile-table-wrap">
                     <table class="profile-table">
@@ -71,7 +96,7 @@
                     </table>
                 </div>
                 {% else %}
-                <p class="profile-empty">No expenses yet. They will appear here once you add some.</p>
+                <p class="profile-empty">{% if filter_applied %}No expenses in this date range.{% else %}No expenses yet. They will appear here once you add some.{% endif %}</p>
                 {% endif %}
             </div>
 
@@ -93,7 +118,7 @@
                     {% endfor %}
                 </ul>
                 {% else %}
-                <p class="profile-empty">No spending to break down yet.</p>
+                <p class="profile-empty">{% if filter_applied %}No spending to break down in this date range.{% else %}No spending to break down yet.{% endif %}</p>
                 {% endif %}
             </div>
         </div>
