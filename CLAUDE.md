@@ -21,7 +21,8 @@ spendly/
 │   │   ├── style.css       # Global styles
 │   │   ├── landing.css     # Landing-page-only styles
 │   │   ├── profile.css     # Profile-page-only styles
-│   │   └── analytics.css   # Analytics-page-only styles
+│   │   ├── analytics.css   # Analytics-page-only styles
+│   │   └── expense-form.css  # Add-expense-page-only styles
 │   └── js/
 │       └── main.js         # Vanilla JS only
 └── requirements.txt
@@ -111,7 +112,8 @@ Environment variables:
 | `POST /logout`              | Implemented — clears session (POST-only; `GET` returns 405) |
 | `GET /profile`              | Implemented — renders `profile.html` (login required; the user's own stats from the database; optional `start_date` / `end_date` as `YYYY-MM-DD`, `400` on invalid input) |
 | `GET /analytics`            | Implemented — renders `analytics.html` (login required; "Coming Soon" placeholder) |
-| `GET /expenses/add`         | Stub — Step 7                         |
+| `GET /expenses/add`         | Implemented — renders `add_expense.html` (login required; date pre-filled with today) |
+| `POST /expenses/add`        | Implemented — validates and saves the user's expense, redirects to profile; `400` on invalid input, `429` past 100 expenses per hour |
 | `GET /expenses/<id>/edit`   | Stub — Step 8                         |
 | `GET /expenses/<id>/delete` | Stub — Step 9                         |
 
@@ -123,9 +125,10 @@ Environment variables:
 
 - **Never use raw string returns for stub routes** once a step is implemented — always render a template
 - **Never hardcode URLs** in templates — always use `url_for()`
+- **Every `POST` form needs a CSRF token** — add `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">`
 - **Never put DB logic in route functions** — it belongs in `database/db.py`
 - **Never install new packages** mid-feature without flagging it — keep `requirements.txt` in sync
 - **Never use JS frameworks** — the frontend is intentionally vanilla
-- **`database/db.py` only has the helpers built so far** (`get_db`, `init_db`, `seed_db`, `get_user_by_email`, `get_user_by_id`, `create_user`, `authenticate_user`, `get_profile_user`, `get_recent_transactions`, `get_summary_stats`, `get_category_breakdown`) — do not assume others exist until the step that implements them
+- **`database/db.py` only has the helpers built so far** (`get_db`, `init_db`, `seed_db`, `get_user_by_email`, `get_user_by_id`, `create_user`, `authenticate_user`, `get_profile_user`, `get_recent_transactions`, `get_summary_stats`, `get_category_breakdown`, `create_expense`) — do not assume others exist until the step that implements them
 - **FK enforcement is manual** — SQLite foreign keys are off by default; `get_db()` must run `PRAGMA foreign_keys = ON` on every connection
 - The app runs on **port 5001**, not the Flask default 5000 — don't change this

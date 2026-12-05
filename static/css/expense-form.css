@@ -1,0 +1,20 @@
+/* ------------------------------------------------------------------ */
+/* Add-expense page — uses tokens from style.css :root only            */
+/* ------------------------------------------------------------------ */
+
+/* One height and no intrinsic minimum, so select and date match text inputs. */
+.expense-section .form-input {
+    min-width: 0;
+    height: 2.75rem;
+}
+
+.expense-cancel {
+    display: block;
+    margin-top: 0.75rem;
+    text-align: center;
+}
+
+@media (max-width: 640px) {
+    .expense-section { padding: 2rem 1rem; }
+    .expense-section .auth-card { padding: 1.5rem; }
+}

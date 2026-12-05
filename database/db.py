@@ -13,6 +13,18 @@ DB_PATH = os.environ.get(
     ),
 )
 
+EXPENSE_CATEGORIES = (
+    "Food",
+    "Transport",
+    "Bills",
+    "Health",
+    "Entertainment",
+    "Shopping",
+    "Other",
+)
+
+# Stops a script from growing the database without limit.
+EXPENSE_HOURLY_LIMIT = 100
 
 # Checked against when an email is unknown, so a failed login takes about as
 # long as a wrong password and response time doesn't reveal registered emails.
@@ -21,6 +33,10 @@ _DUMMY_PASSWORD_HASH = generate_password_hash(secrets.token_hex(16))
 
 class EmailAlreadyRegisteredError(Exception):
     """Raised when a user tries to register with an email already in use."""
+
+
+class ExpenseLimitError(Exception):
+    """Raised when a user has added too many expenses in the last hour."""
 
 
 def get_db():
@@ -224,6 +240,38 @@ def create_user(name, email, password):
         if "users.email" in str(exc):
             raise EmailAlreadyRegisteredError(email) from exc
         raise
+    finally:
+        conn.close()
+
+
+def create_expense(user_id, amount, category, expense_date, description=None):
+    """Insert an already-validated expense and return the new id.
+
+    Raises ExpenseLimitError once the user has added EXPENSE_HOURLY_LIMIT
+    expenses within the last hour.
+    """
+    conn = get_db()
+    try:
+        # Counting inside the INSERT keeps concurrent requests under the limit.
+        cursor = conn.execute(
+            "INSERT INTO expenses (user_id, amount, category, date, description)"
+            " SELECT ?, ?, ?, ?, ?"
+            " WHERE (SELECT COUNT(*) FROM expenses WHERE user_id = ?"
+            " AND created_at > datetime('now', '-1 hour')) < ?",
+            (
+                user_id,
+                amount,
+                category,
+                expense_date,
+                description,
+                user_id,
+                EXPENSE_HOURLY_LIMIT,
+            ),
+        )
+        conn.commit()
+        if cursor.rowcount == 0:
+            raise ExpenseLimitError(user_id)
+        return cursor.lastrowid
     finally:
         conn.close()
 

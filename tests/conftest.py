@@ -18,7 +18,8 @@ def app(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "test.db"))
     db.init_db()
     db.seed_db()
-    flask_app.config.update(TESTING=True)
+    # test_csrf.py switches the CSRF check back on.
+    flask_app.config.update(TESTING=True, CSRF_ENABLED=False)
     yield flask_app
 
 

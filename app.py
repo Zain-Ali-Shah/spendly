@@ -1,10 +1,12 @@
 import os
 import re
+import secrets
 from datetime import date, datetime
 from functools import wraps
 
 from flask import (
     Flask,
+    abort,
     flash,
     g,
     redirect,
@@ -16,8 +18,11 @@ from flask import (
 
 from database import db
 from database.db import (
+    EXPENSE_CATEGORIES,
     EmailAlreadyRegisteredError,
+    ExpenseLimitError,
     authenticate_user,
+    create_expense,
     create_user,
     get_db,
     get_user_by_email,
@@ -33,6 +38,7 @@ app.secret_key = os.environ.get("SECRET_KEY", "dev-only-insecure-key")
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
+    CSRF_ENABLED=True,
 )
 
 with app.app_context():
@@ -50,6 +56,26 @@ DATE_FORMAT_MESSAGE = "Please enter dates as YYYY-MM-DD."
 DATE_ORDER_MESSAGE = "Start date must be on or before end date."
 # [0-9] rather than \d, which also matches non-ASCII digits.
 DATE_SHAPE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+CSRF_ERROR_MESSAGE = "This form has expired. Reload the page and try again."
+CSRF_SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
+
+# Add expense
+AMOUNT_MAX = 10_000_000
+DESCRIPTION_MAX_LENGTH = 200
+AMOUNT_SHAPE = re.compile(r"[0-9]+(?:\.[0-9]{1,2})?")
+AMOUNT_FORMAT_MESSAGE = "Please enter a valid amount, for example 350 or 350.50."
+AMOUNT_ZERO_MESSAGE = "Amount must be greater than zero."
+AMOUNT_MAX_MESSAGE = f"Amount must be at most Rs {AMOUNT_MAX:,.2f}."
+CATEGORY_MESSAGE = "Please choose a category."
+EXPENSE_DATE_MESSAGE = "Please enter the date as YYYY-MM-DD."
+DESCRIPTION_LENGTH_MESSAGE = (
+    f"Description must be at most {DESCRIPTION_MAX_LENGTH} characters."
+)
+EXPENSE_LIMIT_MESSAGE = (
+    "Too many expenses added in the last hour. Please try again later."
+)
+EXPENSE_LIMIT_RETRY_SECONDS = 3600
+
 
 # ===== BEGIN SECTION 1: transaction history =====
 def profile_transactions(user_id, start_date=None, end_date=None):
@@ -133,6 +159,29 @@ def validate_date_range(raw_start, raw_end):
     return start, end, None
 
 
+def validate_expense(amount, category, expense_date, description):
+    """Return (amount_value, error) for the add-expense form.
+
+    Expects amount, expense_date and description already stripped.
+    amount_value is None whenever there is an error.
+    """
+    # Shape first: float() alone accepts nan, inf and 1e3.
+    if not AMOUNT_SHAPE.fullmatch(amount):
+        return None, AMOUNT_FORMAT_MESSAGE
+    value = float(amount)
+    if value <= 0:
+        return None, AMOUNT_ZERO_MESSAGE
+    if value > AMOUNT_MAX:
+        return None, AMOUNT_MAX_MESSAGE
+    if category not in EXPENSE_CATEGORIES:
+        return None, CATEGORY_MESSAGE
+    if not _is_iso_date(expense_date):
+        return None, EXPENSE_DATE_MESSAGE
+    if len(description) > DESCRIPTION_MAX_LENGTH:
+        return None, DESCRIPTION_LENGTH_MESSAGE
+    return value, None
+
+
 def _parse_date(value):
     """Parse the leading YYYY-MM-DD of a stored date, or return None."""
     try:
@@ -156,6 +205,7 @@ def login_required(view):
             return redirect(url_for("login"))
         return view(*args, **kwargs)
 
+    wrapped.requires_login = True
     return wrapped
 
 
@@ -170,6 +220,31 @@ def load_current_user():
     g.user = get_user_by_id(user_id)
     if g.user is None:
         session.clear()
+
+
+def csrf_token():
+    """Return this session's CSRF token, creating it on first use."""
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_hex(32)
+    return session["csrf_token"]
+
+
+app.jinja_env.globals["csrf_token"] = csrf_token
+
+
+@app.before_request
+def check_csrf_token():
+    if not app.config["CSRF_ENABLED"] or request.method in CSRF_SAFE_METHODS:
+        return
+    view = app.view_functions.get(request.endpoint)
+    if view is None:
+        return  # Let Flask answer 404 or 405.
+    if g.user is None and getattr(view, "requires_login", False):
+        return  # login_required redirects without running the view.
+    expected = session.get("csrf_token", "")
+    sent = request.form.get("csrf_token", "")
+    if not expected or not secrets.compare_digest(sent.encode(), expected.encode()):
+        abort(400, CSRF_ERROR_MESSAGE)
 
 
 # ------------------------------------------------------------------ #
@@ -281,13 +356,53 @@ def analytics():
     return render_template("analytics.html")
 
 
+def render_expense_form(**values):
+    return render_template(
+        "add_expense.html",
+        categories=EXPENSE_CATEGORIES,
+        description_max_length=DESCRIPTION_MAX_LENGTH,
+        **values,
+    )
+
+
+@app.route("/expenses/add", methods=["GET", "POST"])
+@login_required
+def add_expense():
+    if request.method == "GET":
+        return render_expense_form(expense_date=date.today().isoformat())
+
+    amount = request.form.get("amount", "").strip()
+    category = request.form.get("category", "")
+    expense_date = request.form.get("date", "").strip()
+    description = request.form.get("description", "").strip()
+    submitted = {
+        "amount": amount,
+        "category": category,
+        "expense_date": expense_date,
+        "description": description,
+    }
+
+    amount_value, error = validate_expense(
+        amount, category, expense_date, description
+    )
+    if error is not None:
+        return render_expense_form(error=error, **submitted), 400
+
+    try:
+        create_expense(
+            g.user["id"], amount_value, category, expense_date, description or None
+        )
+    except ExpenseLimitError:
+        page = render_expense_form(error=EXPENSE_LIMIT_MESSAGE, **submitted)
+        return page, 429, {"Retry-After": str(EXPENSE_LIMIT_RETRY_SECONDS)}
+
+    flash("Expense added.", "success")
+    return redirect(url_for("profile"))
+
+
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/expenses/add")
-def add_expense():
-    return "Add expense — coming in Step 7"
 
 
 @app.route("/expenses/<int:id>/edit")
