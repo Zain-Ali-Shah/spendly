@@ -12,6 +12,16 @@
     gap: 1.5rem;
 }
 
+.profile-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.profile-add { white-space: nowrap; }
+
 .profile-title {
     font-family: var(--font-display);
     font-size: 2rem;

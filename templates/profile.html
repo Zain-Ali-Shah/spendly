@@ -11,8 +11,11 @@
     <div class="profile-container">
 
         <header class="profile-header">
-            <h1 class="profile-title">Your profile</h1>
-            <p class="profile-subtitle">An overview of your account and spending.</p>
+            <div>
+                <h1 class="profile-title">Your profile</h1>
+                <p class="profile-subtitle">An overview of your account and spending.</p>
+            </div>
+            <a href="{{ url_for('add_expense') }}" class="btn-primary profile-add">Add expense</a>
         </header>
 
         <div class="profile-card profile-user">
