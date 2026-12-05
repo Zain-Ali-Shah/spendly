@@ -1,0 +1,115 @@
+/* ------------------------------------------------------------------ */
+/* Analytics page — uses tokens from style.css :root only              */
+/* ------------------------------------------------------------------ */
+
+.analytics-section {
+    --analytics-green: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--accent) 70%, var(--ink-muted)),
+        color-mix(in srgb, var(--accent) 65%, var(--ink))
+    );
+    display: flex;
+    justify-content: center;
+    padding: 4rem 1.5rem;
+}
+
+.analytics-card {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    max-width: var(--auth-width);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 2.25rem 2rem 2rem;
+    background: var(--paper-card);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+}
+
+/* Faint corner circles from the design */
+.analytics-card::before,
+.analytics-card::after {
+    content: "";
+    position: absolute;
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    background: var(--ink);
+    opacity: 0.025;
+    pointer-events: none;
+}
+
+.analytics-card::before { top: -55px; right: -45px; }
+.analytics-card::after { bottom: -55px; left: -45px; }
+
+.analytics-icon {
+    width: 84px;
+    height: 84px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--analytics-green);
+    color: var(--paper-card);
+    border-radius: var(--radius-md);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+}
+
+.analytics-icon svg { width: 38px; height: 38px; }
+
+.analytics-badge {
+    margin-top: 1.75rem;
+    padding: 0.45rem 1.1rem;
+    background: var(--analytics-green);
+    color: var(--paper-card);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.analytics-title {
+    margin-top: 1.25rem;
+    font-family: var(--font-body);
+    font-size: 1.65rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--ink);
+}
+
+.analytics-text {
+    margin-top: 0.75rem;
+    max-width: 23rem;
+    font-size: 0.95rem;
+    line-height: 1.65;
+    color: var(--ink-muted);
+}
+
+.analytics-dots {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 2.25rem;
+}
+
+.analytics-dots span {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--ink-muted);
+    opacity: 0.7;
+}
+
+.analytics-dots span:last-child { opacity: 0.85; }
+
+.analytics-note {
+    margin-top: 1rem;
+    font-size: 0.75rem;
+    color: var(--ink-faint);
+}
+
+@media (max-width: 600px) {
+    .analytics-section { padding: 2.5rem 1rem; }
+    .analytics-card { padding: 2rem 1.5rem 1.75rem; }
+}

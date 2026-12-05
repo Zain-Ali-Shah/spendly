@@ -20,6 +20,8 @@
             </a>
             <div class="nav-links">
                 {% if g.user %}
+                {% set on_analytics = request.endpoint == 'analytics' %}
+                <a href="{{ url_for('analytics') }}" class="nav-analytics{% if on_analytics %} is-active{% endif %}"{% if on_analytics %} aria-current="page"{% endif %}>Analytics</a>
                 <a href="{{ url_for('profile') }}" class="nav-profile">Profile</a>
                 <span class="nav-user">{{ g.user['name'] }}</span>
                 <form method="POST" action="{{ url_for('logout') }}" class="nav-logout-form">

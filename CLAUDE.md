@@ -20,7 +20,8 @@ spendly/
 │   ├── css/
 │   │   ├── style.css       # Global styles
 │   │   ├── landing.css     # Landing-page-only styles
-│   │   └── profile.css     # Profile-page-only styles
+│   │   ├── profile.css     # Profile-page-only styles
+│   │   └── analytics.css   # Analytics-page-only styles
 │   └── js/
 │       └── main.js         # Vanilla JS only
 └── requirements.txt
@@ -109,6 +110,7 @@ Environment variables:
 | `POST /login`               | Implemented — verifies credentials, starts session |
 | `POST /logout`              | Implemented — clears session (POST-only; `GET` returns 405) |
 | `GET /profile`              | Implemented — renders `profile.html` (login required; the user's own stats from the database; optional `start_date` / `end_date` as `YYYY-MM-DD`, `400` on invalid input) |
+| `GET /analytics`            | Implemented — renders `analytics.html` (login required; "Coming Soon" placeholder) |
 | `GET /expenses/add`         | Stub — Step 7                         |
 | `GET /expenses/<id>/edit`   | Stub — Step 8                         |
 | `GET /expenses/<id>/delete` | Stub — Step 9                         |

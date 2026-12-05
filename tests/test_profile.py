@@ -8,7 +8,7 @@ from app import short_date
 
 DEMO_EMAIL = "demo@spendly.com"
 DEMO_PASSWORD = "demo123"
-SIGN_IN_MESSAGE = b"Please sign in to view your profile."
+SIGN_IN_MESSAGE = b"Please sign in to continue."
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 

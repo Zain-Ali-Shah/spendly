@@ -45,7 +45,7 @@ PASSWORD_MIN_LENGTH = 8
 PASSWORD_MAX_LENGTH = 128
 DUPLICATE_EMAIL_MESSAGE = "An account with this email already exists."
 LOGIN_ERROR_MESSAGE = "Invalid email or password."
-SIGN_IN_REQUIRED_MESSAGE = "Please sign in to view your profile."
+SIGN_IN_REQUIRED_MESSAGE = "Please sign in to continue."
 DATE_FORMAT_MESSAGE = "Please enter dates as YYYY-MM-DD."
 DATE_ORDER_MESSAGE = "Start date must be on or before end date."
 # [0-9] rather than \d, which also matches non-ASCII digits.
@@ -273,6 +273,12 @@ def profile():
         filter_applied=any(applied_range),
     )
     return page, (400 if error else 200)
+
+
+@app.route("/analytics")
+@login_required
+def analytics():
+    return render_template("analytics.html")
 
 
 # ------------------------------------------------------------------ #
