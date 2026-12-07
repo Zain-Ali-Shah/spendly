@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Add expense · Spendly{% endblock %}
+{% block title %}{{ form_text.title }} · Spendly{% endblock %}
 
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/expense-form.css') }}">
@@ -11,8 +11,8 @@
     <div class="auth-container">
 
         <div class="auth-header">
-            <h1 class="auth-title">Add expense</h1>
-            <p class="auth-subtitle">Record what you spent</p>
+            <h1 class="auth-title">{{ form_text.title }}</h1>
+            <p class="auth-subtitle">{{ form_text.subtitle }}</p>
         </div>
 
         <div class="auth-card">
@@ -20,7 +20,7 @@
             <div class="auth-error" role="alert">{{ error }}</div>
             {% endif %}
 
-            <form method="post" action="{{ url_for('add_expense') }}">
+            <form method="post" action="{{ form_action }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="amount">Amount (Rs)</label>
@@ -50,7 +50,7 @@
                            class="form-input" maxlength="{{ description_max_length }}"
                            value="{{ description or '' }}">
                 </div>
-                <button type="submit" class="btn-submit">Save expense</button>
+                <button type="submit" class="btn-submit">{{ form_text.submit }}</button>
                 <a href="{{ url_for('profile') }}" class="btn-ghost expense-cancel">Cancel</a>
             </form>
         </div>

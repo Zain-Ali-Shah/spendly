@@ -126,7 +126,8 @@ def test_recent_transactions_newest_first(demo_id):
 
     assert len(rows) == 8
     assert all(
-        set(row) == {"date", "description", "category", "amount"} for row in rows
+        set(row) == {"id", "date", "description", "category", "amount"}
+        for row in rows
     )
     assert [row["date"] for row in rows] == sorted(
         (row["date"] for row in rows), reverse=True

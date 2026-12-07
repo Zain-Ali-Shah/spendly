@@ -25,10 +25,12 @@ from database.db import (
     create_expense,
     create_user,
     get_db,
+    get_expense,
     get_user_by_email,
     get_user_by_id,
     init_db,
     seed_db,
+    update_expense,
 )
 
 app = Flask(__name__)
@@ -356,9 +358,25 @@ def analytics():
     return render_template("analytics.html")
 
 
-def render_expense_form(**values):
+EXPENSE_FORM_TEXT = {
+    "add": {
+        "title": "Add expense",
+        "subtitle": "Record what you spent",
+        "submit": "Save expense",
+    },
+    "edit": {
+        "title": "Edit expense",
+        "subtitle": "Update the details of this expense",
+        "submit": "Save changes",
+    },
+}
+
+
+def render_expense_form(mode="add", form_action=None, **values):
     return render_template(
         "add_expense.html",
+        form_text=EXPENSE_FORM_TEXT[mode],
+        form_action=form_action or url_for("add_expense"),
         categories=EXPENSE_CATEGORIES,
         description_max_length=DESCRIPTION_MAX_LENGTH,
         **values,
@@ -405,9 +423,53 @@ def add_expense():
 # ------------------------------------------------------------------ #
 
 
-@app.route("/expenses/<int:id>/edit")
+@app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
+@login_required
 def edit_expense(id):
-    return "Edit expense — coming in Step 8"
+    user_id = g.user["id"]
+    # Missing and other users' expenses look identical, so ids can't be probed.
+    expense = get_expense(user_id, id)
+    if expense is None:
+        abort(404)
+    form_action = url_for("edit_expense", id=id)
+
+    if request.method == "GET":
+        return render_expense_form(
+            mode="edit",
+            form_action=form_action,
+            amount=f"{expense['amount']:.2f}",
+            category=expense["category"],
+            expense_date=expense["date"],
+            description=expense["description"] or "",
+        )
+
+    amount = request.form.get("amount", "").strip()
+    category = request.form.get("category", "")
+    expense_date = request.form.get("date", "").strip()
+    description = request.form.get("description", "").strip()
+
+    amount_value, error = validate_expense(
+        amount, category, expense_date, description
+    )
+    if error is not None:
+        page = render_expense_form(
+            mode="edit",
+            form_action=form_action,
+            error=error,
+            amount=amount,
+            category=category,
+            expense_date=expense_date,
+            description=description,
+        )
+        return page, 400
+
+    if not update_expense(
+        user_id, id, amount_value, category, expense_date, description or None
+    ):
+        abort(404)  # Removed between the lookup and the update.
+
+    flash("Expense updated.", "success")
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/delete")

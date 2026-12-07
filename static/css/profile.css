@@ -194,7 +194,8 @@
     border-bottom: 1px solid var(--border);
 }
 
-.profile-table th.profile-num { text-align: right; }
+.profile-table th.profile-num,
+.profile-table th.profile-actions { text-align: right; }
 
 .profile-table td {
     padding: 0.75rem 1rem;
@@ -214,6 +215,20 @@
 .profile-table tbody tr:hover { background: var(--paper-warm); }
 
 .profile-table td.profile-num { color: var(--ink); font-weight: 500; }
+
+.profile-table td.profile-actions {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.profile-edit-link {
+    color: var(--accent);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.profile-edit-link:hover,
+.profile-edit-link:focus-visible { text-decoration: underline; }
 
 .profile-date {
     white-space: nowrap;
