@@ -151,7 +151,7 @@ def get_recent_transactions(user_id, limit=10, start_date=None, end_date=None):
     conn = get_db()
     try:
         rows = conn.execute(
-            "SELECT date, description, category, amount FROM expenses"
+            "SELECT id, date, description, category, amount FROM expenses"
             " WHERE user_id = ?"
             " AND (? IS NULL OR date >= ?)"
             " AND (? IS NULL OR date <= ?)"
@@ -272,6 +272,42 @@ def create_expense(user_id, amount, category, expense_date, description=None):
         if cursor.rowcount == 0:
             raise ExpenseLimitError(user_id)
         return cursor.lastrowid
+    finally:
+        conn.close()
+
+
+def get_expense(user_id, expense_id):
+    """Return the user's expense as a dict, or None if missing or not theirs."""
+    conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT id, amount, category, date, description FROM expenses"
+            " WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def update_expense(
+    user_id, expense_id, amount, category, expense_date, description
+):
+    """Update an already-validated expense; return True if a row matched.
+
+    The owner is part of the WHERE clause, so another user's expense is never
+    changed. user_id and created_at are left alone on purpose: the hourly add
+    limit counts created_at.
+    """
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            "UPDATE expenses SET amount = ?, category = ?, date = ?,"
+            " description = ? WHERE id = ? AND user_id = ?",
+            (amount, category, expense_date, description, expense_id, user_id),
+        )
+        conn.commit()
+        return cursor.rowcount == 1
     finally:
         conn.close()
 

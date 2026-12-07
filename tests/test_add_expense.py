@@ -211,10 +211,13 @@ def shares(page):
 
 
 def transaction_rows(page):
-    """Each recent-transaction row as [date, description, category, amount]."""
+    """Each recent-transaction row as [date, description, category, amount].
+
+    The trailing Edit-link cell is left out.
+    """
     rows = []
     for row in page.find_all("tr"):
-        cells = [cell.text for cell in row.find_all("td")]
+        cells = [cell.text for cell in row.find_all("td")][:4]
         if cells:
             rows.append(cells)
     return rows

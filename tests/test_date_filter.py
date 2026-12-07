@@ -187,7 +187,9 @@ def test_helpers_take_dates_positionally_and_keep_their_shapes(expenses):
     (transaction,) = db.get_recent_transactions(expenses, 10, *day)
     (category,) = db.get_category_breakdown(expenses, *day)
     assert set(summary) == {"total_spent", "transaction_count", "top_category"}
-    assert set(transaction) == {"date", "description", "category", "amount"}
+    assert set(transaction) == {
+        "id", "date", "description", "category", "amount",
+    }
     assert category == {"name": "Bills", "amount": 200, "pct": 100}
 
 
