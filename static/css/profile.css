@@ -230,6 +230,16 @@
 .profile-edit-link:hover,
 .profile-edit-link:focus-visible { text-decoration: underline; }
 
+.profile-delete-link {
+    margin-left: 0.75rem;
+    color: var(--danger);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.profile-delete-link:hover,
+.profile-delete-link:focus-visible { text-decoration: underline; }
+
 .profile-date {
     white-space: nowrap;
     color: var(--ink-muted);
