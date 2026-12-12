@@ -312,6 +312,20 @@ def update_expense(
         conn.close()
 
 
+def delete_expense(user_id, expense_id):
+    """Delete the user's expense; return True if a row was removed."""
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            "DELETE FROM expenses WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
+        )
+        conn.commit()
+        return cursor.rowcount == 1
+    finally:
+        conn.close()
+
+
 def seed_db():
     """Insert a demo user and sample expenses (amounts in PKR) once."""
     conn = get_db()

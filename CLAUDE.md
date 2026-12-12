@@ -22,7 +22,8 @@ spendly/
 │   │   ├── landing.css     # Landing-page-only styles
 │   │   ├── profile.css     # Profile-page-only styles
 │   │   ├── analytics.css   # Analytics-page-only styles
-│   │   └── expense-form.css  # Add/edit-expense-page-only styles
+│   │   ├── expense-form.css  # Add/edit-expense-page-only styles
+│   │   └── delete-expense.css  # Delete-expense-page-only styles
 │   └── js/
 │       └── main.js         # Vanilla JS only
 └── requirements.txt
@@ -116,7 +117,8 @@ Environment variables:
 | `POST /expenses/add`        | Implemented — validates and saves the user's expense, redirects to profile; `400` on invalid input, `429` past 100 expenses per hour |
 | `GET /expenses/<id>/edit`   | Implemented — renders `add_expense.html` pre-filled (login required; owner only, `404` if missing or not yours) |
 | `POST /expenses/<id>/edit`  | Implemented — validates and updates the user's expense, redirects to profile; `400` on invalid input, `404` if missing or not yours |
-| `GET /expenses/<id>/delete` | Stub — Step 9                         |
+| `GET /expenses/<id>/delete` | Implemented — renders `delete_expense.html` confirmation (login required; owner only, `404` if missing or not yours) |
+| `POST /expenses/<id>/delete` | Implemented — permanently deletes the user's expense, redirects to profile; `404` if missing or not yours |
 
 **Do not implement a stub route unless the active task explicitly targets that step.**
 
@@ -130,6 +132,6 @@ Environment variables:
 - **Never put DB logic in route functions** — it belongs in `database/db.py`
 - **Never install new packages** mid-feature without flagging it — keep `requirements.txt` in sync
 - **Never use JS frameworks** — the frontend is intentionally vanilla
-- **`database/db.py` only has the helpers built so far** (`get_db`, `init_db`, `seed_db`, `get_user_by_email`, `get_user_by_id`, `create_user`, `authenticate_user`, `get_profile_user`, `get_recent_transactions`, `get_summary_stats`, `get_category_breakdown`, `create_expense`, `get_expense`, `update_expense`) — do not assume others exist until the step that implements them
+- **`database/db.py` only has the helpers built so far** (`get_db`, `init_db`, `seed_db`, `get_user_by_email`, `get_user_by_id`, `create_user`, `authenticate_user`, `get_profile_user`, `get_recent_transactions`, `get_summary_stats`, `get_category_breakdown`, `create_expense`, `get_expense`, `update_expense`, `delete_expense`) — do not assume others exist until the step that implements them
 - **FK enforcement is manual** — SQLite foreign keys are off by default; `get_db()` must run `PRAGMA foreign_keys = ON` on every connection
 - The app runs on **port 5001**, not the Flask default 5000 — don't change this

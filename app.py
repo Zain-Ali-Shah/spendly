@@ -418,11 +418,6 @@ def add_expense():
     return redirect(url_for("profile"))
 
 
-# ------------------------------------------------------------------ #
-# Placeholder routes — students will implement these                  #
-# ------------------------------------------------------------------ #
-
-
 @app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
 @login_required
 def edit_expense(id):
@@ -472,9 +467,23 @@ def edit_expense(id):
     return redirect(url_for("profile"))
 
 
-@app.route("/expenses/<int:id>/delete")
+@app.route("/expenses/<int:id>/delete", methods=["GET", "POST"])
+@login_required
 def delete_expense(id):
-    return "Delete expense — coming in Step 9"
+    user_id = g.user["id"]
+    expense = get_expense(user_id, id)
+    if expense is None:
+        abort(404)
+
+    # Only POST deletes. HEAD also reaches this view and skips the CSRF check.
+    if request.method != "POST":
+        return render_template("delete_expense.html", expense=expense)
+
+    if not db.delete_expense(user_id, id):
+        abort(404)  # Removed between the lookup and the delete.
+
+    flash("Expense deleted.", "success")
+    return redirect(url_for("profile"))
 
 
 if __name__ == "__main__":

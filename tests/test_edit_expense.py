@@ -425,10 +425,6 @@ class TestCsrf:
         assert response.headers["Location"].endswith("/login")
 
 
-def test_delete_stub_is_unchanged(client):
-    assert b"coming in Step 9" in client.get("/expenses/1/delete").data
-
-
 class TestProfileEditLinks:
     def test_each_row_links_to_its_own_edit_page(
         self, client, signed_in, owner
